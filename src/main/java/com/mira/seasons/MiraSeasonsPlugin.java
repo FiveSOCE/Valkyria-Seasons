@@ -268,7 +268,7 @@ public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Li
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof org.bukkit.entity.Player player)) return;
         int slot = event.getRawSlot();
-        if (slot == 49) Bukkit.getScheduler().runTask(this, player::closeInventory);
+        if (slot == 49) Bukkit.getScheduler().runTask(this, () -> { player.closeInventory(); });
         else if (slot == 45 || slot == 53) Bukkit.getScheduler().runTask(this, () -> openHall(player, holder.page() + (slot == 45 ? -1 : 1)));
         else if (slot >= 0 && slot < 45) {
             var history = seasons.all().stream().filter(s -> !s.active()).toList();
