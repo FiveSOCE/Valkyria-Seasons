@@ -22,7 +22,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.*;
 
-public class MiraSeasonsPlugin extends JavaPlugin {
+public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Listener {
     private static final String PREFIX = "&5&lValkyria &8>> &r";
     private MiraCore core;
     private SeasonService seasons;
@@ -51,6 +51,8 @@ public class MiraSeasonsPlugin extends JavaPlugin {
         core.modules().setHealth(this, ModuleHealth.HEALTHY,
                 "Authoritative season lifecycle, archive, winner milestones and placeholders ready");
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) new SeasonPlaceholders(this).register();
+        getServer().getPluginManager().registerEvents(this, this);
+        Objects.requireNonNull(getCommand("halloffame")).setExecutor(this);
         Objects.requireNonNull(getCommand("season")).setExecutor(this);
         Objects.requireNonNull(getCommand("valkyriaseason")).setExecutor(this);
         getLogger().info("ValkyriaSeasons v" + getDescription().getVersion() + " enabled.");
@@ -74,6 +76,13 @@ public class MiraSeasonsPlugin extends JavaPlugin {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (resets == null || seasons == null) {sender.sendMessage("ValkyriaSeasons setup acknowledgement required.");return true;}
+        if (command.getName().equalsIgnoreCase("halloffame")) {
+            int page = 0;
+            try { if (args.length > 0) page = Math.max(0, Integer.parseInt(args[0]) - 1); } catch (NumberFormatException ignored) {}
+            if (sender instanceof org.bukkit.entity.Player player) openHall(player, page);
+            else for (Season season : seasons.all()) if (!season.active()) msg(sender, season.name() + ": " + String.join(", ", season.winners()));
+            return true;
+        }
         if (command.getName().equalsIgnoreCase("season") && args.length == 0) {
             Season current = seasons.current().orElse(null);
             if (current == null) {
@@ -196,6 +205,58 @@ public class MiraSeasonsPlugin extends JavaPlugin {
             return complete(args[2], List.of("30m", "1h", "12h", "1d", "7d", "4w"));
         }
         return List.of();
+    }
+
+    private record HallHolder(int page) implements org.bukkit.inventory.InventoryHolder {
+        @Override public org.bukkit.inventory.Inventory getInventory() { return null; }
+    }
+
+    private void openHall(org.bukkit.entity.Player player, int requested) {
+        var history = seasons.all().stream().filter(s -> !s.active()).toList();
+        int page = Math.min(Math.max(0, requested), Math.max(0, (history.size() - 1) / 45));
+        var inventory = Bukkit.createInventory(new HallHolder(page), 54, net.kyori.adventure.text.Component.text("Valkyria Hall of Fame"));
+        for (int i = 0; i < 45 && page * 45 + i < history.size(); i++) {
+            Season season = history.get(page * 45 + i);
+            var item = new org.bukkit.inventory.ItemStack(org.bukkit.Material.GOLD_BLOCK);
+            var meta = item.getItemMeta();
+            meta.displayName(net.kyori.adventure.text.Component.text(season.name(), net.kyori.adventure.text.format.NamedTextColor.GOLD));
+            var lore = new ArrayList<net.kyori.adventure.text.Component>();
+            lore.add(net.kyori.adventure.text.Component.text("Season: " + season.id()));
+            lore.add(net.kyori.adventure.text.Component.text("Recorded champions:"));
+            for (String winner : season.winners().stream().limit(20).toList()) lore.add(net.kyori.adventure.text.Component.text(winner));
+            if (season.winners().isEmpty()) lore.add(net.kyori.adventure.text.Component.text("No recorded champions"));
+            lore.add(net.kyori.adventure.text.Component.text("Click to view full record"));
+            meta.lore(lore);
+            item.setItemMeta(meta);
+            inventory.setItem(i, item);
+        }
+        if (page > 0) inventory.setItem(45, new org.bukkit.inventory.ItemStack(org.bukkit.Material.ARROW));
+        inventory.setItem(49, new org.bukkit.inventory.ItemStack(org.bukkit.Material.BARRIER));
+        if ((page + 1) * 45 < history.size()) inventory.setItem(53, new org.bukkit.inventory.ItemStack(org.bukkit.Material.ARROW));
+        player.openInventory(inventory);
+    }
+
+    @org.bukkit.event.EventHandler
+    public void hallClick(org.bukkit.event.inventory.InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof HallHolder holder)) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof org.bukkit.entity.Player player)) return;
+        int slot = event.getRawSlot();
+        if (slot == 49) Bukkit.getScheduler().runTask(this, player::closeInventory);
+        else if (slot == 45 || slot == 53) Bukkit.getScheduler().runTask(this, () -> openHall(player, holder.page() + (slot == 45 ? -1 : 1)));
+        else if (slot >= 0 && slot < 45) {
+            var history = seasons.all().stream().filter(s -> !s.active()).toList();
+            int index = holder.page() * 45 + slot;
+            if (index < history.size()) {
+                Season season = history.get(index);
+                player.sendMessage(net.kyori.adventure.text.Component.text(season.name() + ": " + (season.winners().isEmpty() ? "No recorded champions" : String.join(", ", season.winners()))));
+            }
+        }
+    }
+
+    @org.bukkit.event.EventHandler
+    public void hallDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof HallHolder) event.setCancelled(true);
     }
 
     private static List<String> complete(String prefix, Collection<String> values) {
