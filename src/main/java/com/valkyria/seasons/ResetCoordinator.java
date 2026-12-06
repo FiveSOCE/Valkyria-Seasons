@@ -244,6 +244,10 @@ public final class ResetCoordinator implements Listener {
    Set<String> previouslyPreviewed=previewWorldIds;
    if(!validateAll(s,handlers))return true;
    if(!previouslyPreviewed.equals(previewWorldIds)){s.sendMessage("World scope changed; run a fresh preview.");return true;}
+   // Freeze leaderboard standings before any publisher loses seasonal data.
+   Plugin leaderboard=Bukkit.getPluginManager().getPlugin("ValkyriaLeaderboards");
+   if(leaderboard==null||!leaderboard.isEnabled())throw new IllegalStateException("Leaderboard archive provider unavailable");
+   leaderboard.getClass().getMethod("archiveSeasonStandings",String.class).invoke(leaderboard,season);
    pinnedWorldIds=previewWorldIds;
    phase=Phase.RESETTING;failure="";persist();
    for(Target t:Target.values())if(!completed.contains(t)){
