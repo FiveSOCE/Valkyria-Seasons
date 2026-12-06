@@ -27,6 +27,7 @@ public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Li
     private MiraCore core;
     private SeasonService seasons;
     private com.valkyria.seasons.ResetCoordinator resets;
+    private com.valkyria.seasons.HallDisplays displays;
 
     @Override
     public void onEnable() {
@@ -52,6 +53,7 @@ public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Li
                 "Authoritative season lifecycle, archive, winner milestones and placeholders ready");
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) new SeasonPlaceholders(this).register();
         getServer().getPluginManager().registerEvents(this, this);
+        displays = new com.valkyria.seasons.HallDisplays(this);
         Objects.requireNonNull(getCommand("halloffame")).setExecutor(this);
         Objects.requireNonNull(getCommand("season")).setExecutor(this);
         Objects.requireNonNull(getCommand("valkyriaseason")).setExecutor(this);
@@ -77,6 +79,7 @@ public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Li
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (resets == null || seasons == null) {sender.sendMessage("ValkyriaSeasons setup acknowledgement required.");return true;}
         if (command.getName().equalsIgnoreCase("halloffame")) {
+            if (args.length > 0 && args[0].equalsIgnoreCase("display")) return displays.command(sender, args);
             int page = 0;
             try { if (args.length > 0) page = Math.max(0, Integer.parseInt(args[0]) - 1); } catch (NumberFormatException ignored) {}
             if (sender instanceof org.bukkit.entity.Player player) openHall(player, page);
@@ -207,6 +210,27 @@ public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Li
         return List.of();
     }
 
+    public List<Map<String, Object>> archivedChampions(String season) {
+        var provider = Bukkit.getPluginManager().getPlugin("ValkyriaLeaderboards");
+        if (provider == null || !provider.isEnabled()) return List.of();
+        try {
+            Object result = provider.getClass().getMethod("seasonChampions", String.class).invoke(provider, season);
+            if (!(result instanceof List<?> rows)) return List.of();
+            List<Map<String, Object>> champions = new ArrayList<>();
+            for (Object row : rows) if (row instanceof Map<?, ?> map
+                    && map.get("board") instanceof String board && map.get("id") instanceof String id
+                    && map.get("name") instanceof String name && map.get("score") instanceof Number score)
+                champions.add(Map.of("board", board, "id", id, "name", name, "score", score.doubleValue()));
+            return List.copyOf(champions);
+        } catch (ReflectiveOperationException e) {
+            return List.of();
+        }
+    }
+
+    public boolean completedSeason(String id) {
+        return seasons != null && seasons.get(id).filter(s -> !s.active()).isPresent();
+    }
+
     private record HallHolder(int page) implements org.bukkit.inventory.InventoryHolder {
         @Override public org.bukkit.inventory.Inventory getInventory() { return null; }
     }
@@ -224,7 +248,9 @@ public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Li
             lore.add(net.kyori.adventure.text.Component.text("Season: " + season.id()));
             lore.add(net.kyori.adventure.text.Component.text("Recorded champions:"));
             for (String winner : season.winners().stream().limit(20).toList()) lore.add(net.kyori.adventure.text.Component.text(winner));
-            if (season.winners().isEmpty()) lore.add(net.kyori.adventure.text.Component.text("No recorded champions"));
+            var champions = archivedChampions(season.id());
+            for (var winner : champions.stream().limit(12).toList()) lore.add(net.kyori.adventure.text.Component.text(winner.get("board") + ": " + winner.get("name")));
+            if (season.winners().isEmpty() && champions.isEmpty()) lore.add(net.kyori.adventure.text.Component.text("No archived champions available"));
             lore.add(net.kyori.adventure.text.Component.text("Click to view full record"));
             meta.lore(lore);
             item.setItemMeta(meta);
@@ -249,7 +275,13 @@ public class MiraSeasonsPlugin extends JavaPlugin implements org.bukkit.event.Li
             int index = holder.page() * 45 + slot;
             if (index < history.size()) {
                 Season season = history.get(index);
-                player.sendMessage(net.kyori.adventure.text.Component.text(season.name() + ": " + (season.winners().isEmpty() ? "No recorded champions" : String.join(", ", season.winners()))));
+                player.sendMessage(net.kyori.adventure.text.Component.text(season.name() + ": " + (season.winners().isEmpty() ? "No manually recorded champions" : String.join(", ", season.winners()))));
+                for (var winner : archivedChampions(season.id())) {
+                    String board = winner.get("board").toString();
+                    if (!board.matches("[a-z0-9_-]{1,64}")) continue;
+                    player.sendMessage(net.kyori.adventure.text.Component.text(board + ": " + winner.get("name") + " (" + winner.get("score") + ") [View standings]")
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/leaderboard history " + season.id() + " " + board)));
+                }
             }
         }
     }
