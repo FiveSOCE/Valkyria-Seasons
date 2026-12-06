@@ -7,6 +7,9 @@ provides: [MiraSeasons]
 depend: [ValkyriaCore]
 softdepend: [PlaceholderAPI]
 commands:
+  halloffame:
+    description: View archived season champions
+    usage: /halloffame [page]
   season:
     description: View or manage seasons
     usage: /season
