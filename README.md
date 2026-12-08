@@ -6,9 +6,9 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.1, Pape
 
 | Server target | Java | Final JAR name | Download |
 | --- | --- | --- | --- |
-| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download v0.3.1 JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
+| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
 
-**Build status:** v0.3.1 passed ([CI run 47140971713](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47140971713)), source `7492c4159c767dc4c200c12bb6cc861c09bc1bb7`. Both Paper compatibility jobs, packaging and release publication passed. Published JAR SHA-256: `ffa176e809c03042db3236dfce2c60d409f6166d3b3d790d018828f590624ed8`. Live integration testing remains outstanding.
+**Build status:** Source `45725b4b` passed [CI run 47663542478](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47663542478); published asset SHA-256: `94bd8d48213ca3ca3c63cba797e4d5b8d6b112fe4dd680094699018bfe24b460`.
 
 [All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
 
@@ -56,3 +56,8 @@ Optional `world-reset.mode: automatic` retains ValkyriaWorlds integration. After
 v0.3.1 targets Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
 
 Use only on a disposable staging server until full integration testing passes.
+
+
+## Latest modern update
+
+Season standings archive before reset, Hall of Fame history and display support. Use matching Core and Leaderboards builds.
