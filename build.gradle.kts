@@ -13,7 +13,7 @@ repositories {
 }
 
 val miraCoreVersion = "0.6.2"
-val miraCoreSha256 = "63503d49e4d52e84bab03bac8f982f3e9125c4a9323184fb1cf951a51eee1521"
+val miraCoreSha256 = "9ce19b74552fd051fb5e50f442a75db85292f1072b91bc00dbc16a650cbf9bb8"
 val miraCoreJar = layout.projectDirectory.file("libs/MiraCore-$miraCoreVersion.jar").asFile
 
 fun sha256(file: File): String {
