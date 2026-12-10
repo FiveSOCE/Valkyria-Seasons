@@ -61,3 +61,6 @@ Use only on a disposable staging server until full integration testing passes.
 ## Latest modern update
 
 Season standings archive before reset, Hall of Fame history and display support. Use matching Core and Leaderboards builds.
+
+### Twilight seasonal reset
+The coordinator includes an optional TWILIGHT target before world restoration. If ValkyriaTwilight is installed, its read-only preflight and durable reset methods must succeed. If it is absent, the optional target is journalled as skipped. An installed but disabled/incompatible Twilight module blocks preflight. Deploy matching Twilight and Seasons versions together; never upgrade during an in-progress reset journal.

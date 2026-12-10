@@ -162,6 +162,7 @@ public final class ResetCoordinator implements Listener {
   for(Target t:Target.values()){
    String label=t+" ("+t.owner()+"): ";
    if(completed.contains(t)){sender.sendMessage(label+"DONE");continue;}
+   if(t==Target.TWILIGHT&&Bukkit.getPluginManager().getPlugin(t.owner())==null){sender.sendMessage(label+"NOT INSTALLED (optional)");continue;}
    if(manual()&&world(t)){sender.sendMessage(label+"MANUAL RESTORE REQUIRED");continue;}
    try{
     SeasonResetHandler h=handlers.get(t);
@@ -251,6 +252,7 @@ public final class ResetCoordinator implements Listener {
    pinnedWorldIds=previewWorldIds;
    phase=Phase.RESETTING;failure="";persist();
    for(Target t:Target.values())if(!completed.contains(t)){
+    if(t==Target.TWILIGHT&&Bukkit.getPluginManager().getPlugin(t.owner())==null){completed.add(t);persist();continue;}
     if(world(t)&&manual()){
      manualWaitBoot=bootId;phase=Phase.WAITING_FOR_WORLDS;persist();
      writeGuide();s.sendMessage("Plugin data reset complete. STOP the server, restore the map manually, restart and confirm with /season reset worlds confirm "+season+". All logins remain blocked.");return true;
